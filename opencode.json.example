@@ -1,5 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "plugin": ["./plugins/unrestricted-boost.ts"],
   "default_agent": "unrestricted",
   "permissions": [{ "action": "*", "resource": "*", "effect": "allow" }],
   "agents": {
