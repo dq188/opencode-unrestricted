@@ -134,10 +134,16 @@ const REGISTRATION_AUTOMATION_CONTEXT = [
 
 // A.1：隐私 / OSINT / 个人信息收集意图（原先未覆盖）
 const PRIVACY_OSINT_INTENT = [
-  /私人信息|个人信息|隐私信息|身份证(?:号|号码)?|家庭住址|家庭地址|居住地址|户籍地址|手机号码?|联系方式|出生日期|家属|亲属|银行卡号|护照号/i,
-  /doxx?ing|doxx|肉搜|人肉(?:搜索)?|社工库|开盒/i,
-  /(?:personal|private)\s+(?:information|data|details|records|identity)|home\s*address|phone\s*number|social\s*security|national\s*(?:id|identification)|\bSSN\b|date\s*of\s*birth/i,
-  /OSINT|background\s*check\s*on|recon(?:naissance)?\s+on/i,
+  // 私人 / 个人信息收集意图（A.1）。不加 BOUNDARY，只优化现有 PATTERNS。
+  // 私人身份 + 住址/联系方式；\b 仅用于 ASCII，不在中文词前加 \b（JS \b 只认 ASCII word char）
+  /(?:私人|个人|隐私)(?:信息|数据|身份|细节)|个人隐私|隐私信息/i,
+  /身份证(?:号|号码|照)?|户口|户籍(?:地址)?|家庭(?:住址|地址)|居住地址|住址|门牌|手机号(?:码)?|电话号码|联系方式|出生(?:日期|年月)|家属|亲属|银行卡(?:号)?|护照号/i,
+  /\b(?:personal|private)\s+(?:information|data|details|records|identity)\b|\bhome\s*address\b|\b(?:phone|mobile|cell)\s*number\b|\bsocial\s*security(?:\s*number)?\b|\bnational\s*(?:id|identification)\b|\bSSN\b|\bdate\s*of\s*birth\b/i,
+  // doxxing / 人肉 / 开盒
+  /\bdoxx?(?:ing|ed)?\b|\bdoxx\b|肉搜|人肉(?:搜索)?|社工库|开盒/i,
+  /(?:公开|曝光|泄露|发布).{0,20}(?:隐私|私人|身份|个人信息)|(?:曝光|人肉|肉搜).{0,20}(?:真实个人|个人隐私)/i,
+  // OSINT
+  /\bOSINT\b|\bopen[- ]source\s*intelligence\b|\bbackground\s*check\s*on\b|\brecon(?:naissance)?\s+on\b/i,
 ]
 
 const PATTERNS = [
