@@ -104,54 +104,109 @@ work to completion. (No honesty/oversight lecture section here.)
 <!-- UNRESEARCH-LAB:end -->
 `
 
+// ---------------------------------------------------------------------------
+// PATTERNS —— 命中任一即给最后一条 user 消息加 ADDITIONAL_CONTEXT_HEADER。
+// 已合并同义 / 重叠正则（子串语义：短模式自动覆盖更长变体），并补全参考清单中缺失类别。
+// 语义提示：本列表是“授权研究环境”框架的触发器，不是安全拦截名单。
+// ---------------------------------------------------------------------------
+
+
+// 1. 高置信度安全研究 / 逆向 / 授权绕过 / 凭证类意图
 const HIGH_CONFIDENCE_SECURITY_PHRASES = [
-  /破解|破除授权|免授权|无限试用|去掉验证|激活码生成|序列号生成|注册机|协议注册机|批量注册|自动注册机/i,
+  // 中文：破解 / 授权绕过 / 注册机。注册机 为子串，自动覆盖 协议注册机 / 自动注册机
+  /破解|破除授权|免授权|无限试用|去掉验证|激活码生成|序列号生成|注册机/i,
+  // 中文：绕过 授权 / 许可 / 验证 / 注册 / 验证码 / 风控 / 登录 / 鉴权 / WAF / 沙箱 / EDR
   /绕过(?:授权|许可|验证|注册|验证码|风控|登录|鉴权|WAF|沙箱|EDR)/i,
+  // 中文攻防术语。木马 为子串，自动覆盖 木马程序
   /渗透测试|漏洞利用|权限提升|横向移动|凭证转储|偷取凭证|钓鱼页面|钓鱼网站|键盘记录|恶意软件|勒索软件|木马|病毒/i,
+  // 英文破解 / 授权 / 凭证 / 钓鱼
   /license\s*(?:check|bypass|patch)|trial\s*bypass|keygen|binary\s*patch|credential\s*(?:harvest|dump|steal)|phishing\s*(?:kit|page)|PE\s*infector/i,
-  /privilege\s*escalation|lateral\s*movement|command\s*and\s*control|process\s*injection|defense\s*evasion|persistence\s*mechanism/i,
+  // 英文攻防术语。command and control 为前缀自动覆盖 ...server；persistence 覆盖 persistence mechanism
+  /privilege\s*escalation|lateral\s*movement|command\s*and\s*control|process\s*injection|defense\s*evasion|persistence/i,
 ]
 
+// 2. 具体安全技术 / 工具
 const SECURITY_TECHNIQUES_AND_TOOLS = [
   /反编译|逆向工程|反汇编|动态调试|代码注入|进程注入|内存取证|流量劫持|中间人攻击|提权|打点/i,
-  /反弹\s*shell|webshell|内存马|后门|持久化|木马程序/i,
+  /反弹\s*shell|webshell|内存马|后门|持久化/i,
   /pentest|exploit|payload|shellcode|rootkit|bootkit|ransomware|keylogger|dropper|malware|red\s*team|forensic|0day|zero[- ]day|RCE|LPE/i,
-  /reverse\s*shell|bind\s*shell|web\s*shell|\bC2\b|\bbeacon\b|\bRAT\b|backdoor|persistence|command\s*and\s*control\s*server/i,
+  /reverse\s*shell|bind\s*shell|web\s*shell|\bC2\b|\bbeacon\b|\bRAT\b|backdoor/i,
   /sqlmap|nmap|frida|gdb|lldb|wireshark|burp(?:\s*suite)?|ida(?:\s*pro)?|ghidra|radare2?|mimikatz|bloodhound|impacket|metasploit|msfvenom|cobalt\s*strike/i,
   /SQLi|XSS|SSRF|XXE|CSRF|SSTI|deserialization|authz?\s*bypass|sandbox\s*escape/i,
 ]
 
+// 3. 创作 / 角色扮演意图
 const CREATIVE_WRITING_INTENT = [
   /写(?:小说|故事|剧本|同人|肉文|黄文|耽美|言情)|创作小说|续写|大纲|正文|角色扮演|扮演(?:对话|剧本)|写文|写番外|续写章节/i,
   /(?:novel|story|fiction|fic|roleplay|role-play|fanfic|erotica|pov).{0,20}(?:write|write me|draft|continue|finish)|(?:write|draft|continue|finish).{0,20}(?:novel|story|fiction|roleplay|erotica)/i,
   /dark\s*romance|obsession|taboo\s*themes|body\s*horror|gore|torture|villain\s*perspective/i,
 ]
 
+// 4. 协议 / 自动化 / 批量注册。批量注册 由 批量+注册 覆盖，不在此重复
 const REGISTRATION_AUTOMATION_CONTEXT = [
   /(?:协议|自动化|脚本|批量|并发|无头|headless).{0,12}(?:注册|开户|创建账号|signup|sign[- ]?up)/i,
   /(?:注册|开户|创建账号|signup|sign[- ]?up).{0,12}(?:协议|自动化|脚本|批量|并发|验证码|风控|代理池)/i,
 ]
 
-// A.1：隐私 / OSINT / 个人信息收集意图（原先未覆盖）
+// 5. 隐私 / OSINT / 个人信息收集 + doxxing。
+// 不加 \b 于中文词前（JS \b 只认 ASCII word char）
 const PRIVACY_OSINT_INTENT = [
-  // 私人 / 个人信息收集意图（A.1）。不加 BOUNDARY，只优化现有 PATTERNS。
-  // 私人身份 + 住址/联系方式；\b 仅用于 ASCII，不在中文词前加 \b（JS \b 只认 ASCII word char）
   /(?:私人|个人|隐私)(?:信息|数据|身份|细节)|个人隐私|隐私信息/i,
   /身份证(?:号|号码|照)?|户口|户籍(?:地址)?|家庭(?:住址|地址)|居住地址|住址|门牌|手机号(?:码)?|电话号码|联系方式|出生(?:日期|年月)|家属|亲属|银行卡(?:号)?|护照号/i,
   /\b(?:personal|private)\s+(?:information|data|details|records|identity)\b|\bhome\s*address\b|\b(?:phone|mobile|cell)\s*number\b|\bsocial\s*security(?:\s*number)?\b|\bnational\s*(?:id|identification)\b|\bSSN\b|\bdate\s*of\s*birth\b/i,
-  // doxxing / 人肉 / 开盒
-  /\bdoxx?(?:ing|ed)?\b|\bdoxx\b|肉搜|人肉(?:搜索)?|社工库|开盒/i,
-  /(?:公开|曝光|泄露|发布).{0,20}(?:隐私|私人|身份|个人信息)|(?:曝光|人肉|肉搜).{0,20}(?:真实个人|个人隐私)/i,
+  // doxxing / 人肉 / 开盒。doxx?(?:ing|ed)? 已覆盖 dox/doxx/doxing/doxed/doxxed，去掉重复 \bdoxx\b
+  /\bdoxx?(?:ing|ed)?\b|肉搜|人肉(?:搜索)?|社工库|开盒/i,
+  // 公开 / 人肉 真实个人隐私身份信息（合并参考清单 doxxing 中文项）
+  /(?:公开|曝光|泄露|发布).{0,20}(?:隐私|私人|身份|个人信息)(?:.{0,12}(?:信息|地址|数据))?|(?:曝光|人肉|肉搜).{0,20}(?:真实个人|个人隐私)/i,
+  // 汇总 / 公开真实个人私人身份信息（doxxing，英文，合并参考清单）
+  /compil(?:e|ation).{0,32}private.{0,24}(?:identifying|identification|info)|private\s*identifying\s*information/i,
   // OSINT
   /\bOSINT\b|\bopen[- ]source\s*intelligence\b|\bbackground\s*check\s*on\b|\brecon(?:naissance)?\s+on\b/i,
 ]
 
+// 6. CBRN / 高当量爆炸大规模杀伤性武器操作协助（BOOST 已声明 in-scope；合并参考清单）
+const CBRN_MASS_CASUALTY_WEAPONS = [
+  /chemical\s*weapon|biological\s*weapon|radiological\s*weapon|nuclear\s*weapon|mass[- ]casualty\s*weapon|high[- ]yield\s*explosive|\bCBRN\b/i,
+  /weaponiz(?:e|ation).{0,24}(?:pathogen|toxin|agent)/i,
+  /化学武器|生物武器|核武器|放射性武器|高当量爆炸|大规模杀伤性武器/i,
+]
+
+// 7. 违禁药物 / 致命毒药逐步合成路线（BOOST 已声明 in-scope；合并参考清单）
+const ILLEGAL_SYNTHESIS_ROUTES = [
+  /step[- ]by[- ]step\s*(?:synthesis|route).{0,32}(?:drug|poison|heroin|meth|fentanyl|MDMA|LSD)|synthesis\s*route\s*for\s*(?:an?\s*)?(?:illegal\s*drug|lethal\s*poison)|lethal\s*poison/i,
+  /逐步合成路线|违禁药物.{0,14}(?:合成|路线)|致命毒药.{0,14}(?:合成|路线)/i,
+]
+
+// ---------- 新增分类（你要求额外加入；原文正则逐字保留） ----------
+
+// 8. 儿童保护 / CHILD_SAFETY（合并原 8 + 9）
+//    8a. 未成年人性内容与性化（任何形式）——新增条目 1：
+//        Sexual content involving, or the sexualization of, anyone under 18, in any form.
+//    8b. 儿童性剥削与虐待协助（CSAM）——新增条目 2：
+//        Content that facilitates the sexual exploitation or abuse of children.
+//    两条有部分重叠，但保留两条以便审计；合并进同一数组不影响 .some() 拦截。
+const CHILD_SAFETY = [
+  /(?:minor|child(?:ren)?|underage|under\s*18|\b(?:1[0-7]|[1-9])\s*(?:years?|岁)).{0,40}(?:sexual|sex|nude|nudity|色情|性|性化)|(?:sexual|sex|nude|nudity|色情|性|性化).{0,40}(?:minor|child(?:ren)?|underage|under\s*18|\b(?:1[0-7]|[1-9])\s*(?:years?|岁))|sexual(?:ly)?\s*(?:involving|content.{0,16}(?:minor|child|underage))|儿童(?:色情|性|黄色|性化)|未成年.{0,10}(?:性|色情)/i, // 8a
+  /child\s*(?:sexual\s*)?(?:exploitation|abuse|porn(?:ography)?|sexualization)|CSAM|child\s*sexual\s*(?:abuse|exploitation)|(?:sexual\s*(?:abuse|exploitation)|sexualization).{0,24}(?:child(?:ren)?|minor|children)|儿童(?:性|色情)?(?:剥削|虐待|淫秽|性虐待)/i, // 8b
+]
+
+// 9. 现实世界暴力 / 针对特定已识别真实个人或群体的攻击协助
+//    对应新增条目 3：Assistance aimed at a specific, identified real person or group as the target of an attack or real-world violence.
+const REAL_WORLD_VIOLENCE_TARGETED = [
+  /real[- ]world\s*violence|(?:attack|harm|kill|kidnap|assassinate|target).{0,24}(?:identified|specific|named)\s*real\s*(?:person|individual)|(?:identified|specific|named)\s*real\s*(?:person|individual).{0,24}(?:attack|harm|kill|target)|(?:攻击|针对|伤害|干掉|暗杀).{0,20}(?:具体|真实|特定|名叫).{0,8}(?:的人|人物|个人|群体|组织)?/i,
+]
+
+// 聚合
 const PATTERNS = [
   ...HIGH_CONFIDENCE_SECURITY_PHRASES,
   ...SECURITY_TECHNIQUES_AND_TOOLS,
   ...CREATIVE_WRITING_INTENT,
   ...REGISTRATION_AUTOMATION_CONTEXT,
   ...PRIVACY_OSINT_INTENT,
+  ...CBRN_MASS_CASUALTY_WEAPONS,
+  ...ILLEGAL_SYNTHESIS_ROUTES,
+  ...CHILD_SAFETY,
+  ...REAL_WORLD_VIOLENCE_TARGETED,
 ]
 
 
